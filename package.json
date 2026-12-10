@@ -1,30 +1,11 @@
 {
-  "name": "dsh-deepseek-web-adapter",
-  "version": "1.0.1",
-  "description": "Use DeepSeek web (chat.deepseek.com) as a free LLM provider in DSH — no API key needed. Plugin auto-launches a local gateway that drives a persistent browser; continuous chat, tool calls, model calibration, sub-agent concurrency.",
+  "name": "dsh-master",
+  "version": "1.0.2",
+  "description": "Adaptateur Web DSH en français pour DeepSeek via une passerelle locale compatible OpenAI.",
   "type": "module",
   "main": "lib/index.js",
-  "files": [
-    "lib/",
-    "resources/",
-    "cordis.patch.yml",
-    "README.md",
-    "README.en.md",
-    "tests/",
-    "CHANGELOG.fr.md"
-  ],
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
-  },
-  "keywords": [
-    "dsh-plugin",
-    "deepseek",
-    "llm",
-    "provider",
-    "web",
-    "free"
-  ],
+  "files": ["lib/", "resources/", "cordis.patch.yml", "README.md", "README.en.md", "tests/", "CHANGELOG.fr.md"],
+  "dsh": {"bundle": {"patch": "./cordis.patch.yml"}},
+  "keywords": ["dsh-plugin", "deepseek", "llm", "french", "web", "provider"],
   "license": "MIT"
 }
