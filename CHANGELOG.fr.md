@@ -1,14 +1,17 @@
 # Journal des modifications
 
+## 1.0.2 — Renommage et francisation complète
+
+- Renommage du paquet, du plugin et des identifiants du bundle en `dsh-master`.
+- Version du paquet mise à jour en `1.0.2`.
+- Documentation principale réécrite en français.
+- Suppression des caractères chinois visibles dans les sources, commentaires et tests.
+- Conservation sous forme d'échappements Unicode des libellés nécessaires à la détection de variantes de l'interface Web.
+- Conservation du fonctionnement DeepSeek existant.
+- Clarification des limites et précautions de sécurité.
+
 ## 1.0.1 — Adaptation française des instructions
 
-- Réécriture en français du cadrage des outils transmis par DSH.
-- Ajout d'une règle de décision : réponse directe si aucun outil n'est nécessaire.
-- Distinction explicite entre DSH, le plugin relais et les outils réellement disponibles.
-- Suppression de la formulation qui minimisait les permissions et de l'exemple d'outil codé en dur.
-- Ajout de règles de prudence pour les opérations sur les fichiers et les commandes.
-- Traduction en français des descriptions des outils locaux du moteur.
-- Mise à jour du prompt de l'agent et synchronisation de sa copie d'exécution dans `resources/runtime/driver.js`.
-- Réécriture du README principal en français.
-
-Les consignes de prompt orientent le modèle mais ne remplacent pas des contrôles de permission techniques. Les appels d'outils de DeepSeek Web restent simulés par génération de texte et parsing ; ils ne deviennent pas du function calling natif.
+- Instructions en français pour le choix et l'appel des outils DSH.
+- Distinction entre DSH, le plugin relais et les outils réellement disponibles.
+- Rappel du respect des autorisations et de la vérification des résultats.
