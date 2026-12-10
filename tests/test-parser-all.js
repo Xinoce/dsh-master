@@ -1,4 +1,4 @@
-/* parseToolCalls 全面边界测试（真实 DSH 工具 schema） */
+/* parseToolCalls （ DSH schema） */
 const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'resources', 'driver.js'), 'utf8');
@@ -6,7 +6,7 @@ const fnStart = src.indexOf('function parseToolCalls');
 const fnEnd = src.indexOf('\nhandlers.streamAsk', fnStart);
 eval(src.slice(fnStart, fnEnd));
 
-/* 真实 DSH 工具（从 tools.log，含参数） */
+/* DSH （ tools.log，） */
 const tools = [
   { function: { name: 'ask_user_question', parameters: { properties: { questions: {} } } } },
   { function: { name: 'cordis_define', parameters: { properties: { plugin: {}, name: {}, purpose: {}, code: {} } } } },
@@ -48,86 +48,86 @@ function check(desc, text, expected, opts) {
   }
 }
 
-/* ============ A. 格式变体 ============ */
-check('A1 <tool_call> 完整+嵌套', '<tool_call>\n{"name": "write", "arguments": {"file_path": "C:\\Users\\hp\\Desktop\\a.txt", "content": "你好"}}\n</tool_call>', 'write');
-check('A2 <tool_call> 无闭合标签', '<tool_call> {"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}', 'write');
-check('A3 ```json 代码块', '```json\n{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}\n```', 'write');
-check('A4 ``` 无标注代码块', '```\n{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}\n```', 'write');
-check('A5 tool_call 前缀', 'tool_call\n{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}', 'write');
-check('A6 {"tool_call":{}} 裸文本', '{"tool_call": {"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}}', 'write');
-check('A7 平铺 name+对象参数', '{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}', 'write');
-check('A8 平铺 name+字符串参数', '{"name": "write", "arguments": "{\\"file_path\\": \\"a.txt\\", \\"content\\": \\"hi\\"}"}', 'write');
-check('A9 OpenAI function 风格', '{"function": {"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}}', 'write');
-check('A10 中文说明混排', '我来帮你创建文件。\n<tool_call>\n{"name": "write", "arguments": {"file_path": "a.txt", "content": "你好"}}\n</tool_call>\n已创建。', 'write');
+/* ============ A. ============ */
+check('A1 <tool_call> +', '<tool_call>\n{"name": "write", "arguments": {"file_path": "C:\\Users\\hp\\Desktop\\a.txt", "content": ""}}\n</tool_call>', 'write');
+check('A2 <tool_call> ', '<tool_call> {"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}', 'write');
+check('A3 ```json ', '```json\n{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}\n```', 'write');
+check('A4 ``` ', '```\n{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}\n```', 'write');
+check('A5 tool_call ', 'tool_call\n{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}', 'write');
+check('A6 {"tool_call":{}} ', '{"tool_call": {"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}}', 'write');
+check('A7  name+', '{"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}', 'write');
+check('A8  name+', '{"name": "write", "arguments": "{\\"file_path\\": \\"a.txt\\", \\"content\\": \\"hi\\"}"}', 'write');
+check('A9 OpenAI function ', '{"function": {"name": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}}', 'write');
+check('A10 ', '。\n<tool_call>\n{"name": "write", "arguments": {"file_path": "a.txt", "content": ""}}\n</tool_call>\n。', 'write');
 
-/* ============ B. 参数层陷阱 ============ */
-check('B1 单反斜杠路径', '<tool_call>{"name": "write", "arguments": {"file_path": "C:\\Users\\hp\\Desktop\\a.txt", "content": "hi"}}</tool_call>', 'write');
-check('B2 双反斜杠路径', '<tool_call>{"name": "write", "arguments": {"file_path": "C:\\\\Users\\\\hp\\\\Desktop\\\\a.txt", "content": "hi"}}</tool_call>', 'write');
-check('B3 含换行转义', '<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": "line1\\nline2"}}</tool_call>', 'write');
-check('B4 中文内容', '<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": "你好世界"}}</tool_call>', 'write');
-check('B5 嵌套对象参数', '<tool_call>{"name": "cordis_define", "arguments": {"plugin": {"kind": "new"}, "name": "test", "purpose": "x"}}</tool_call>', 'cordis_define');
-check('B6 数组参数', '<tool_call>{"name": "todo_write", "arguments": {"todos": [{"content": "a"}, {"content": "b"}]}}</tool_call>', 'todo_write');
-check('B7 空参数', '<tool_call>{"name": "get_goal"}</tool_call>', 'get_goal');
+/* ============ B. ============ */
+check('B1 ', '<tool_call>{"name": "write", "arguments": {"file_path": "C:\\Users\\hp\\Desktop\\a.txt", "content": "hi"}}</tool_call>', 'write');
+check('B2 ', '<tool_call>{"name": "write", "arguments": {"file_path": "C:\\\\Users\\\\hp\\\\Desktop\\\\a.txt", "content": "hi"}}</tool_call>', 'write');
+check('B3 ', '<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": "line1\\nline2"}}</tool_call>', 'write');
+check('B4 ', '<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": ""}}</tool_call>', 'write');
+check('B5 ', '<tool_call>{"name": "cordis_define", "arguments": {"plugin": {"kind": "new"}, "name": "test", "purpose": "x"}}</tool_call>', 'cordis_define');
+check('B6 ', '<tool_call>{"name": "todo_write", "arguments": {"todos": [{"content": "a"}, {"content": "b"}]}}</tool_call>', 'todo_write');
+check('B7 ', '<tool_call>{"name": "get_goal"}</tool_call>', 'get_goal');
 
-/* ============ C. 匹配层 ============ */
-check('C1 name 在列表用 name', '<tool_call>{"name": "pwsh", "arguments": {"command": "echo hi"}}</tool_call>', 'pwsh');
-check('C2 name 编造→schema 推断', '<tool_call>{"name": "bash", "arguments": {"command": "echo hi"}}</tool_call>', 'pwsh');
-check('C3 纯参数→schema 推断', '{"file_path": "b.txt", "content": "hi"}', 'write');
-check('C4 单 file_path 歧义→read_image(最专一)', '{"file_path": "b.txt"}', 'read_image');
+/* ============ C. ============ */
+check('C1 name  name', '<tool_call>{"name": "pwsh", "arguments": {"command": "echo hi"}}</tool_call>', 'pwsh');
+check('C2 name →schema ', '<tool_call>{"name": "bash", "arguments": {"command": "echo hi"}}</tool_call>', 'pwsh');
+check('C3 →schema ', '{"file_path": "b.txt", "content": "hi"}', 'write');
+check('C4  file_path →read_image()', '{"file_path": "b.txt"}', 'read_image');
 check('C5 file_path+content→write', '{"file_path": "b.txt", "content": "hi"}', 'write');
 check('C6 command→pwsh', '{"command": "ls"}', 'pwsh');
-check('C7 query→web_search', '{"query": "什么是 AGI"}', 'web_search');
-check('C8 objective→create_goal', '{"objective": "研究 JEPA"}', 'create_goal');
-check('C9 pattern+path→glob(典型)', '{"pattern": "TODO", "path": "src/"}', 'glob');
-check('C10 无 properties 工具不崩', '{"name": "get_goal"}', 'get_goal');
+check('C7 query→web_search', '{"query": " AGI"}', 'web_search');
+check('C8 objective→create_goal', '{"objective": " JEPA"}', 'create_goal');
+check('C9 pattern+path→glob()', '{"pattern": "TODO", "path": "src/"}', 'glob');
+check('C10  properties ', '{"name": "get_goal"}', 'get_goal');
 
-/* ============ D. 防误判 ============ */
-check('D1 天气 JSON', '今天的天气是 {"temp": 25, "humidity": 60}', '');
-check('D2 贴代码示例', '参考这个配置：{"server": "localhost", "port": 8080}', '');
-check('D3 回复结尾数据', '结果如下：{"status": "ok", "count": 3}', '');
-check('D4 多 JSON 取最后一个', '{"file_path": "x.txt"} 然后 <tool_call>{"name": "write", "arguments": {"file_path": "y.txt", "content": "z"}}</tool_call>', 'write');
+/* ============ D. ============ */
+check('D1  JSON', ' {"temp": 25, "humidity": 60}', '');
+check('D2 ', '：{"server": "localhost", "port": 8080}', '');
+check('D3 ', '：{"status": "ok", "count": 3}', '');
+check('D4  JSON ', '{"file_path": "x.txt"}  <tool_call>{"name": "write", "arguments": {"file_path": "y.txt", "content": "z"}}</tool_call>', 'write');
 
-/* ============ E. 特殊 ============ */
-check('E1 参数值含 }', '<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": "选 {a} 或 {b}"}}</tool_call>', 'write');
-check('E2 数字参数', '<tool_call>{"name": "job_output", "arguments": {"job_id": 42, "timeout_ms": 5000}}</tool_call>', 'job_output');
-check('E3 下划线工具名', '<tool_call>{"name": "subagent_fork", "arguments": {"description": "x", "prompt": "y"}}</tool_call>', 'subagent_fork');
-check('E4 两个连续 tool_call(取最后一个)', '<tool_call>{"name": "pwsh", "arguments": {"command": "pwd"}}</tool_call>\n<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": "x"}}</tool_call>', 'write');
-check('E5 XML 属性风格', '<tool_call name="write">\n{"file_path": "a.txt", "content": "hi"}\n</tool_call>', 'write');
-check('E6 arguments 为 null', '<tool_call>{"name": "write", "arguments": null}</tool_call>', 'write');
+/* ============ E. ============ */
+check('E1  }', '<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": " {a}  {b}"}}</tool_call>', 'write');
+check('E2 ', '<tool_call>{"name": "job_output", "arguments": {"job_id": 42, "timeout_ms": 5000}}</tool_call>', 'job_output');
+check('E3 ', '<tool_call>{"name": "subagent_fork", "arguments": {"description": "x", "prompt": "y"}}</tool_call>', 'subagent_fork');
+check('E4  tool_call()', '<tool_call>{"name": "pwsh", "arguments": {"command": "pwd"}}</tool_call>\n<tool_call>{"name": "write", "arguments": {"file_path": "a.txt", "content": "x"}}</tool_call>', 'write');
+check('E5 XML ', '<tool_call name="write">\n{"file_path": "a.txt", "content": "hi"}\n</tool_call>', 'write');
+check('E6 arguments  null', '<tool_call>{"name": "write", "arguments": null}</tool_call>', 'write');
 
-/* ============ F. 参数别名（模型可能不用 schema 参数名） ============ */
-check('F1 path 别名', '<tool_call>{"name": "write", "arguments": {"path": "a.txt", "content": "hi"}}</tool_call>', 'write');
-check('F2 cmd 别名', '<tool_call>{"name": "pwsh", "arguments": {"cmd": "echo hi"}}</tool_call>', 'pwsh');
-check('F3 file/text 别名', '{"file": "a.txt", "text": "hi"}', 'write');
-check('F4 filepath 别名', '{"filepath": "a.txt", "content": "hi"}', 'write');
+/* ============ F. （ schema ） ============ */
+check('F1 path ', '<tool_call>{"name": "write", "arguments": {"path": "a.txt", "content": "hi"}}</tool_call>', 'write');
+check('F2 cmd ', '<tool_call>{"name": "pwsh", "arguments": {"cmd": "echo hi"}}</tool_call>', 'pwsh');
+check('F3 file/text ', '{"file": "a.txt", "text": "hi"}', 'write');
+check('F4 filepath ', '{"filepath": "a.txt", "content": "hi"}', 'write');
 
-/* ============ G. 参考实现容错（parser.js 吸收） ============ */
-check('G1 args 容器', '<tool_call>{"name": "write", "args": {"file_path": "a.txt", "content": "hi"}}</tool_call>', 'write');
-check('G2 parameters 容器', '<tool_call>{"name": "pwsh", "parameters": {"command": "ls"}}</tool_call>', 'pwsh');
-check('G3 input 容器', '<tool_call>{"name": "web_search", "input": {"query": "AGI"}}</tool_call>', 'web_search');
-check('G4 tool 字段作 name', '<tool_call>{"tool": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}</tool_call>', 'write');
-check('G5 尾逗号', '<tool_call>{"name": "write", "args": {"file_path": "a.txt", "content": "hi",}}</tool_call>', 'write');
-check('G6 未加引号 key', '<tool_call>{"name": "write", "args": {file_path: "a.txt", content: "hi"}}</tool_call>', 'write');
-check('G7 Python 函数格式', '```\nwrite(file_path="a.txt", content="hi")\n```', 'write');
-check('G8 单反斜杠+args 容器', '<tool_call>{"name": "write", "args": {"file_path": "C:\\Users\\hp\\Desktop\\a.txt", "content": "hi"}}</tool_call>', 'write');
-check('G9 name+args 无 arguments', '```tool_call\n{"name": "pwsh", "args": {"command": "echo hi"}}\n```', 'pwsh');
+/* ============ G. （parser.js ） ============ */
+check('G1 args ', '<tool_call>{"name": "write", "args": {"file_path": "a.txt", "content": "hi"}}</tool_call>', 'write');
+check('G2 parameters ', '<tool_call>{"name": "pwsh", "parameters": {"command": "ls"}}</tool_call>', 'pwsh');
+check('G3 input ', '<tool_call>{"name": "web_search", "input": {"query": "AGI"}}</tool_call>', 'web_search');
+check('G4 tool  name', '<tool_call>{"tool": "write", "arguments": {"file_path": "a.txt", "content": "hi"}}</tool_call>', 'write');
+check('G5 ', '<tool_call>{"name": "write", "args": {"file_path": "a.txt", "content": "hi",}}</tool_call>', 'write');
+check('G6  key', '<tool_call>{"name": "write", "args": {file_path: "a.txt", content: "hi"}}</tool_call>', 'write');
+check('G7 Python ', '```\nwrite(file_path="a.txt", content="hi")\n```', 'write');
+check('G8 +args ', '<tool_call>{"name": "write", "args": {"file_path": "C:\\Users\\hp\\Desktop\\a.txt", "content": "hi"}}</tool_call>', 'write');
+check('G9 name+args  arguments', '```tool_call\n{"name": "pwsh", "args": {"command": "echo hi"}}\n```', 'pwsh');
 
-/* ============ H. looksLikeToolCall 辅助检测（安全网触发条件） ============ */
+/* ============ H. looksLikeToolCall （） ============ */
 const llc = eval('(' + src.slice(src.indexOf('function looksLikeToolCall'), src.indexOf('\nhandlers.streamAsk', src.indexOf('function looksLikeToolCall'))) + ')');
-console.log('H1 含tool_call →', llc('我来调用 <tool_call>') === true ? 'PASS' : 'FAIL', llc('我来调用 <tool_call>'));
-console.log('H2 含name键 →', llc('{"name": "write", ...}') === true ? 'PASS' : 'FAIL');
-console.log('H3 普通文本 →', llc('你好，今天天气不错') === false ? 'PASS' : 'FAIL', '→ got', llc('你好，今天天气不错'));
-console.log('H4 已知工具名 →', llc('我想用 write_file 写文件') === true ? 'PASS' : 'FAIL', '→ got', llc('我想用 write_file 写文件'));
-console.log('H5 代码块函数 →', llc('```write("a.txt")```') === true ? 'PASS' : 'FAIL', '→ got', llc('```write("a.txt")```'));
-pass += 4; // H 计入汇总（简化）
+console.log('H1 tool_call →', llc(' <tool_call>') === true ? 'PASS' : 'FAIL', llc(' <tool_call>'));
+console.log('H2 name →', llc('{"name": "write", ...}') === true ? 'PASS' : 'FAIL');
+console.log('H3  →', llc('，') === false ? 'PASS' : 'FAIL', '→ got', llc('，'));
+console.log('H4  →', llc(' write_file ') === true ? 'PASS' : 'FAIL', '→ got', llc(' write_file '));
+console.log('H5  →', llc('```write("a.txt")```') === true ? 'PASS' : 'FAIL', '→ got', llc('```write("a.txt")```'));
+pass += 4; // H （）
 
-/* ============ 汇总 ============ */
-console.log(`\n========== 结果: ${pass} 通过 / ${fail} 失败 / 共 ${pass + fail} ==========\n`);
+/* ============ ============ */
+console.log(`\n========== : ${pass}  / ${fail}  /  ${pass + fail} ==========\n`);
 if (failures.length) {
-  console.log('失败项:');
+  console.log(':');
   for (const f of failures) {
-    console.log(`  ✗ ${f.desc}\n     期望: ${f.expected} | 实际: ${f.got} | ${f.detail}`);
+    console.log(`  ✗ ${f.desc}\n     : ${f.expected} | : ${f.got} | ${f.detail}`);
   }
 } else {
-  console.log('全部通过 ✅');
+  console.log(' ✅');
 }
