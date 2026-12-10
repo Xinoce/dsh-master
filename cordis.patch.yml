@@ -1,4 +1,4 @@
-# Déclaration du paquet dsh-master dans le bundle DSH.
+# Correctif du bundle DSH pour enregistrer le plugin dsh-master.
 - insert:
   - id: dsh-master
     name: dsh-master
