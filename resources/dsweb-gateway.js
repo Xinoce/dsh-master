@@ -1,34 +1,34 @@
 'use strict';
-/* dsweb-gateway.js — DeepSeek 网页版网关（v3 重写）
- * 把 chat.deepseek.com 伪装成正常的 OpenAI 兼容模型提供方。
- * DSH 通过 settings.yaml 配置 provider=dsweb → pi-ai → 本网关 → driver → 网页版。
+/* dsweb-gateway.js — DeepSeek （v3 ）
+ * chat.deepseek.com OpenAI 。
+ * DSH settings.yaml provider=dsweb → pi-ai → → driver → 。
  *
  * API:
- *   POST /v1/chat/completions    OpenAI 兼容（流式 SSE，支持 tool_calls）
- *   GET  /v1/models              模型列表（deepseek-chat/reasoner/vision）
- *   GET  /login                  有头登录（自动检测完成）
- *   GET  /login-status           登录状态
- *   POST /calibrate/record       开始校准（有头窗口 + 录制点击）
- *   POST /calibrate/collect      收集录制结果
- *   POST /calibrate/close        关闭校准窗口
- *   POST /calibrate/save         保存校准（按模型 key）
- *   POST /calibrate/apply        回放校准
- *   GET  /calibrate/list         校准列表
- *   POST /config                 读写配置（headless/maxConcurrent）
+ * POST /v1/chat/completions OpenAI （ SSE， tool_calls）
+ * GET /v1/models （deepseek-chat/reasoner/vision）
+ * GET /login （）
+ * GET /login-status
+ * POST /calibrate/record （ + ）
+ * POST /calibrate/collect
+ * POST /calibrate/close
+ * POST /calibrate/save （ key）
+ * POST /calibrate/apply
+ * GET /calibrate/list
+ * POST /config （headless/maxConcurrent）
  *
- * 设计原则（来自 deepseek-browser-agent 的教训）：
- *   1. 单一常驻浏览器：绝不因 headless 差异重建 Chrome（重建 = 会话 cookie 丢失）
- *   2. 登录 = 有头窗口 + 自动轮询检测（url/body/password）
- *   3. 工具调用 = 提示工程（tool_call 格式）→ 网页版输出 → DSH 执行 → 结果回传
- *   4. 并发 = 每请求独立 page + 信号量
- * 用法: node dsweb-gateway.js [--port 5688] [--base <dir>]
+ * （ deepseek-browser-agent ）：
+ * 1. ： headless Chrome（ = cookie ）
+ * 2. = + （url/body/password）
+ * 3. = （tool_call ）→ → DSH →
+ * 4. = page +
+ * : node dsweb-gateway.js [--port 5688] [--base <dir>]
  */
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const { spawn, execSync } = require('child_process');
 
-/* ---------- 配置 ---------- */
+/* ---------- ---------- */
 const args = process.argv.slice(2);
 function argVal(name) {
   const eq = args.find((a) => a.startsWith(name + '='));
@@ -45,14 +45,14 @@ const CALIB_FILE = path.join(BASE_DIR, 'calibration.json');
 const state = { headless: false, maxConcurrent: 2, maxTurnsPerChat: 50 };
 
 const MODELS = {
-  'deepseek-chat': { name: 'DeepSeek 快速', mode: 'quick', deepThink: false },
-  'deepseek-reasoner': { name: 'DeepSeek 专家', mode: 'expert', deepThink: true },
-  'deepseek-vision': { name: 'DeepSeek 识图', mode: 'vision', deepThink: false },
+  'deepseek-chat': { name: 'DeepSeek \u5feb\u901f', mode: 'quick', deepThink: false },
+  'deepseek-reasoner': { name: 'DeepSeek \u4e13\u5bb6', mode: 'expert', deepThink: true },
+  'deepseek-vision': { name: 'DeepSeek \u8bc6\u56fe', mode: 'vision', deepThink: false },
 };
 
 function log(...a) { console.log('[' + new Date().toISOString().slice(11, 19) + '][gw]', ...a); }
 
-/* ---------- driver 生命周期（单一常驻） ---------- */
+/* ---------- driver （） ---------- */
 let D = null;
 let driverPromise = null;
 let terminating = false;
@@ -77,7 +77,7 @@ function spawnDriver() {
   cp.stderr.setEncoding('utf8');
   cp.stderr.on('data', (c) => {
     d.errTail = (d.errTail + c).slice(-4000);
-    /* 转发 driver 日志（driver 的 log 用 console.error → stderr） */
+ /* driver （driver log console.error → stderr） */
     const lines = c.split('\n').filter((l) => l.trim());
     for (const l of lines) log('[driver] ' + l.trim());
   });
@@ -148,7 +148,7 @@ function makeConsumer(d, streamId) {
   return c;
 }
 
-/* ---------- 并发信号量 ---------- */
+/* ---------- ---------- */
 let semActive = 0;
 const semQueue = [];
 function acquireSem() {
@@ -156,14 +156,14 @@ function acquireSem() {
   return new Promise((resolve) => semQueue.push(() => { semActive++; resolve(() => { semActive--; const n = semQueue.shift(); if (n) n(); }); }));
 }
 
-/* ---------- 提示词组装 ---------- */
+/* ---------- ---------- */
 function blockText(b) {
   if (typeof b === 'string') return b;
   if (Array.isArray(b)) return b.map(blockText).filter(Boolean).join('\n');
   if (b && typeof b === 'object') {
     if (b.type === 'text') return b.text || '';
-    if (b.type === 'tool-call') return '[调用工具 ' + (b.name || '?') + ']';
-    if (b.type === 'tool-result') return '[工具结果] ' + String(blockText(b.content) || '').slice(0, 2000);
+    if (b.type === 'tool-call') return '[\u8c03\u7528\u5de5\u5177 ' + (b.name || '?') + ']';
+    if (b.type === 'tool-result') return '[\u5de5\u5177\u7ed3\u679c] ' + String(blockText(b.content) || '').slice(0, 2000);
     return '';
   }
   return '';
@@ -172,17 +172,17 @@ function blockText(b) {
 function buildContext(payload) {
   const msgs = payload.messages || [];
   const parts = [];
-  /* 单页模式下网页版页面自己保留历史 → 只发增量（最后一条：user 或 tool 结果），
-   * 绝不把 DSH 完整历史灌进网页版（超长会发送失败）。 */
+ /* → （：user tool ），
+ * DSH （）。 */
   const recent = msgs.slice(-1);
   for (const m of recent) {
     const text = blockText(m.content);
     if (!text && m.role !== 'tool') continue;
     switch (m.role) {
-      case 'user': parts.push('[用户]\n' + text); break;
-      case 'assistant': if (text) parts.push('[助手]\n' + text); break;
-      case 'tool': parts.push('[工具结果]\n' + text); break;
-      case 'system': parts.push('[系统指令]\n' + text); break;
+      case 'user': parts.push('[\u7528\u6237]\n' + text); break;
+      case 'assistant': if (text) parts.push('[\u52a9\u624b]\n' + text); break;
+      case 'tool': parts.push('[\u5de5\u5177\u7ed3\u679c]\n' + text); break;
+      case 'system': parts.push('[\u7cfb\u7edf\u6307\u4ee4]\n' + text); break;
       default: parts.push('[' + m.role + ']\n' + text);
     }
   }
@@ -190,8 +190,8 @@ function buildContext(payload) {
   return parts.join('\n\n');
 }
 
-/* 工具循环中（messages 含 tool 结果）→ 保持网页版页面历史（不 newChat），只发增量；
- * 纯对话首轮 → 新会话（newChat 清历史，发最后 user 消息）。 */
+/* （messages tool ）→ （ newChat），；
+ * → （newChat ， user ）。 */
 function shouldResetChat(payload) {
   const msgs = payload.messages || [];
   const lastRoles = msgs.slice(-3).map((m) => m.role);
@@ -259,14 +259,14 @@ function buildToolsText(tools) {
   return lines.join('\n');
 }
 
-/* ---------- SSE 输出 ---------- */
+/* ---------- SSE ---------- */
 function sseHeaders(res) {
   cors(res);
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
 }
 function sseChunk(res, obj) { res.write('data: ' + JSON.stringify(obj) + '\n\n'); }
 
-/* ---------- 核心：一次模型调用 ---------- */
+/* ---------- ： ---------- */
 async function handleChatCompletion(req, res, payload) {
   const model = payload.model || 'deepseek-chat';
   const cfg = MODELS[model] || MODELS['deepseek-chat'];
@@ -278,8 +278,8 @@ async function handleChatCompletion(req, res, payload) {
     const question = buildContext(payload);
     const toolsText = buildToolsText(payload.tools);
     const d = await ensureDriver();
-    /* 模型联动：driver 在 newChat 后自动应用校准（calibKey=model），
-     * 因为 DeepSeek 模型选择是会话级的，新会话会重置为默认。 */
+ /* ：driver newChat （calibKey=model），
+ * DeepSeek ，。 */
     const { streamId } = await rpc('streamAsk', {
       question, mode: cfg.mode, deepThink: cfg.deepThink, search: false,
       headless: state.headless, toolsText, tools: payload.tools,
@@ -306,14 +306,14 @@ async function handleChatCompletion(req, res, payload) {
       });
       sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] });
     } else if (evt.ok) {
-      /* driver 返回完整 result（非流式）→ 一次性输出 */
+ /* driver result（）→ */
       const text = evt.result || full;
       for (let k = 0; k < text.length; k += 120) {
         sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { content: text.slice(k, k + 120) }, finish_reason: null }] });
       }
       sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
     } else {
-      sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { content: '[错误] ' + (evt.error || 'unknown') }, finish_reason: null }] });
+      sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { content: '[\u9519\u8bef] ' + (evt.error || 'unknown') }, finish_reason: null }] });
       sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
     }
     res.write('data: [DONE]\n\n');
@@ -323,7 +323,7 @@ async function handleChatCompletion(req, res, payload) {
     try {
       sseHeaders(res);
       sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { role: 'assistant', content: '' }, finish_reason: null }] });
-      sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { content: '[错误] ' + String(e.message || e) }, finish_reason: null }] });
+      sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { content: '[\u9519\u8bef] ' + String(e.message || e) }, finish_reason: null }] });
       sendChunk({ id: cid, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
       res.write('data: [DONE]\n\n');
       res.end();
@@ -333,7 +333,7 @@ async function handleChatCompletion(req, res, payload) {
   }
 }
 
-/* ---------- WorkBuddy 落盘模式（workbuddy-agent / localproxy，注册驱动用） ---------- */
+/* ---------- WorkBuddy （workbuddy-agent / localproxy，） ---------- */
 const WB_REQ_DIR = path.join(__dirname, 'mock-api', 'requests');
 const WB_RES_DIR = path.join(__dirname, 'mock-api', 'responses');
 for (const d of [WB_REQ_DIR, WB_RES_DIR]) { try { fs.mkdirSync(d, { recursive: true }); } catch (e) { /* ignore */ } }
@@ -353,10 +353,10 @@ function wbWaitResponse(seqId, timeoutMs) {
   });
 }
 async function handleWorkBuddy(req, res, payload) {
-  /* 唯一 seqId（时间戳 + 计数器），避免撞历史遗留文件 */
+ /* seqId（ + ）， */
   const seqId = 'req-' + Date.now().toString(36) + '-' + (++wbSeq);
   fs.writeFileSync(path.join(WB_REQ_DIR, seqId + '.json'), JSON.stringify(payload, null, 2));
-  log('WorkBuddy 模式: ' + seqId + ' 已落盘，等待回应');
+  log('WorkBuddy \u6a21\u5f0f: ' + seqId + ' \u5df2\u843d\u76d8，\u7b49\u5f85\u56de\u5e94');
   const response = await wbWaitResponse(seqId, 900000);
   const model = payload.model || 'workbuddy-agent';
   const created = Math.floor(Date.now() / 1000);
@@ -396,7 +396,7 @@ async function handleWorkBuddy(req, res, payload) {
   }
 }
 
-/* ---------- HTTP 服务 ---------- */
+/* ---------- HTTP ---------- */
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -420,15 +420,15 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://127.0.0.1');
   const p = u.pathname.replace(/\/+$/, '') || '/';
   try {
-    /* 模型列表 */
+ /* */
     if (req.method === 'GET' && (p === '/v1/models' || p === '/models')) {
       return sendJson(res, { object: 'list', data: Object.entries(MODELS).map(([id, m]) => ({ id, object: 'model', owned_by: 'dsweb', name: m.name })) });
     }
     /* OpenAI chat completions */
     if (req.method === 'POST' && (p === '/v1/chat/completions' || p === '/chat/completions')) {
       const payload = JSON.parse((await readBody(req)) || '{}');
-      log('请求: model=' + (payload.model || '?') + ' msgs=' + (payload.messages || []).length + ' tools=' + ((payload.tools || []).length));
-      /* 诊断：记录工具名列表（首次记录到 baseDir/tools.log） */
+      log('\u8bf7\u6c42: model=' + (payload.model || '?') + ' msgs=' + (payload.messages || []).length + ' tools=' + ((payload.tools || []).length));
+ /* ：（ baseDir/tools.log） */
       try {
         const tlog = path.join(BASE_DIR, 'tools.log');
         if (!fs.existsSync(tlog)) {
@@ -438,7 +438,7 @@ const server = http.createServer(async (req, res) => {
             return fn.name + '(' + Object.keys(props).join(',') + ')';
           });
           fs.writeFileSync(tlog, '[' + (payload.model || '?') + '] ' + names.join(' | '));
-          log('工具列表已记录: ' + tlog);
+          log('\u5de5\u5177\u5217\u8868\u5df2\u8bb0\u5f55: ' + tlog);
         }
       } catch (e) { /* ignore */ }
       if (payload.model === 'workbuddy-agent') {
@@ -446,14 +446,14 @@ const server = http.createServer(async (req, res) => {
       }
       return handleChatCompletion(req, res, payload);
     }
-    /* 登录 */
+ /* */
     if (req.method === 'GET' && (p === '/login')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end('<!doctype html><html><body style="font-family:sans-serif;padding:24px;background:#17181c;color:#ddd"><h2>DeepSeek 网页版登录</h2><p>已打开浏览器窗口，请在其中登录 chat.deepseek.com。登录完成后会自动检测。</p><p><a href="/login-status">查看登录状态</a></p></body></html>');
+      res.end('<!doctype html><html><body style="font-family:sans-serif;padding:24px;background:#17181c;color:#ddd"><h2>DeepSeek \u7f51\u9875\u7248\u767b\u5f55</h2><p>\u5df2\u6253\u5f00\u6d4f\u89c8\u5668\u7a97\u53e3，\u8bf7\u5728\u5176\u4e2d\u767b\u5f55 chat.deepseek.com。\u767b\u5f55\u5b8c\u6210\u540e\u4f1a\u81ea\u52a8\u68c0\u6d4b。</p><p><a href="/login-status">\u67e5\u770b\u767b\u5f55\u72b6\u6001</a></p></body></html>');
       const d = await ensureDriver();
       rpc('login', { profile: 'default', timeoutMs: 300000 }, 330000)
-        .then((r) => log('登录结果:', JSON.stringify(r).slice(0, 160)))
-        .catch((e) => log('登录失败:', e.message));
+        .then((r) => log('\u767b\u5f55\u7ed3\u679c:', JSON.stringify(r).slice(0, 160)))
+        .catch((e) => log('\u767b\u5f55\u5931\u8d25:', e.message));
       return;
     }
     if (req.method === 'GET' && (p === '/login-status')) {
@@ -464,25 +464,25 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { /* no page */ }
       return sendJson(res, { ok: true, login: st });
     }
-    /* 校准 */
+ /* */
     if (p === '/calibrate/list') { let c = {}; try { c = JSON.parse(fs.readFileSync(CALIB_FILE, 'utf8')); } catch (e) { /* none */ } return sendJson(res, { ok: true, calibration: c }); }
     if (p === '/calibrate/record') { return sendJson(res, await rpc('calibrateRecord', {}, 20000)); }
     if (p === '/calibrate/collect') { const b = JSON.parse((await readBody(req)) || '{}'); return sendJson(res, await rpc('calibrateCollect', { pageId: b.pageId }, 15000)); }
     if (p === '/calibrate/close') { const b = JSON.parse((await readBody(req)) || '{}'); return sendJson(res, await rpc('calibrateClose', { pageId: b.pageId }, 10000)); }
     if (p === '/calibrate/save') { const b = JSON.parse((await readBody(req)) || '{}'); return sendJson(res, await rpc('calibrateSave', { key: b.key, clicks: b.clicks }, 10000)); }
     if (p === '/calibrate/apply') { const b = JSON.parse((await readBody(req)) || '{}'); return sendJson(res, await rpc('calibrateApply', { key: b.key, headless: state.headless }, 30000)); }
-    /* 调试：thePage 的 DOM 结构（模型选择器诊断） */
+ /* ：thePage DOM （） */
     if (p === '/debug') {
       const insp = await rpc('inspect', {}, 10000).catch((e) => ({ error: e.message }));
       return sendJson(res, { ok: true, inspect: insp });
     }
-    /* 配置 */
+ /* */
     if (p === '/config') {
       if (req.method === 'POST') {
         const b = JSON.parse((await readBody(req)) || '{}');
         let note = '';
         if (b.headless !== undefined && b.headless !== state.headless) {
-          note = '（headless 变更需重启网关并重新登录，会话将重置）';
+          note = '（headless \u53d8\u66f4\u9700\u91cd\u542f\u7f51\u5173\u5e76\u91cd\u65b0\u767b\u5f55，\u4f1a\u8bdd\u5c06\u91cd\u7f6e）';
         }
         if (b.headless !== undefined) state.headless = !!b.headless;
         if (b.maxConcurrent !== undefined) state.maxConcurrent = Math.max(1, Math.min(5, parseInt(b.maxConcurrent, 10) || 2));
@@ -499,11 +499,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  log('DeepSeek 网页版网关已监听 http://127.0.0.1:' + PORT + '/v1/');
+  log('DeepSeek \u7f51\u9875\u7248\u7f51\u5173\u5df2\u76d1\u542c http://127.0.0.1:' + PORT + '/v1/');
   log('driver: ' + DRIVER_PATH + ' | baseDir: ' + BASE_DIR);
-  log('模型: ' + Object.keys(MODELS).join(', '));
-  log('配置: headless=' + state.headless + ' maxConcurrent=' + state.maxConcurrent + ' maxTurnsPerChat=' + state.maxTurnsPerChat);
-  ensureDriver().catch((e) => log('driver 启动失败: ' + e.message));
+  log('\u6a21\u578b: ' + Object.keys(MODELS).join(', '));
+  log('\u914d\u7f6e: headless=' + state.headless + ' maxConcurrent=' + state.maxConcurrent + ' maxTurnsPerChat=' + state.maxTurnsPerChat);
+  ensureDriver().catch((e) => log('driver \u542f\u52a8\u5931\u8d25: ' + e.message));
 });
 
 process.on('SIGINT', () => { terminating = true; if (D && D.cp) { try { execSync('taskkill /pid ' + D.cp.pid + ' /T /F', { stdio: 'ignore', timeout: 8000 }); } catch (e) { try { D.cp.kill(); } catch (e2) {} } } process.exit(0); });
