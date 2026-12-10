@@ -301,9 +301,9 @@ const browser = {
 };
 
 async function launchBrowser(profile) {
-  /* 单一常驻浏览器原则：只要 profile 相同就复用同一 Chrome 实例，
-   * 绝不因 headless 参数差异重建（重建会导致 DeepSeek 会话 cookie 丢失）。
-   * 首次启动的 headless 状态决定窗口可见性；登录/推理/校准共用该实例。 */
+ /* ： profile Chrome ，
+ * headless （ DeepSeek cookie ）。
+ * headless ；//。 */
   if (browser.proc && browser.profile && browser.profile.name === profile.name && browser.cdp) return;
   if (browser.launching) await browser.launching.catch(() => {});
   const launch = (async () => {
@@ -438,7 +438,7 @@ async function closePage(pageId) {
   if (!p) return;
   browser.pages.delete(pageId);
   try { await browser.cdp.call('Target.closeTarget', { targetId: p.targetId }); } catch (e) { /* ignore */ }
-  /* 保活：若没有任何页面了，补一个 about:blank 标签，避免 Chrome 窗口关闭导致进程退出、会话丢失 */
+ /* ：， about:blank ， Chrome 、 */
   if (browser.pages.size === 0 && browser.proc) {
     try { await newPage(); } catch (e) { /* ignore */ }
   }
@@ -562,7 +562,7 @@ const EXPR = {
   })()`,
 
   clickNewChat: `(() => {
-    const sels = ['button[aria-label*="New chat" i]','button[aria-label*="New conversation" i]','a[href="/"][aria-label]','[data-testid="new-chat"]','[class*="new-chat"]','[class*="newChat"]','button[aria-label*="新对话"]','button[aria-label*="新建对话"]','[class*="newChatButton"]'];
+    const sels = ['button[aria-label*="New chat" i]','button[aria-label*="New conversation" i]','a[href="/"][aria-label]','[data-testid="new-chat"]','[class*="new-chat"]','[class*="newChat"]','button[aria-label*="\u65b0\u5bf9\u8bdd"]','button[aria-label*="\u65b0\u5efa\u5bf9\u8bdd"]','[class*="newChatButton"]'];
     for (const s of sels) { const el = document.querySelector(s); if (el) { const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) { el.click(); return true; } } }
     return false;
   })()`,
@@ -571,7 +571,7 @@ const EXPR = {
     const url = window.location.href;
     const body = (document.body && document.body.innerText) || '';
     return {
-      needsLogin: url.includes('/auth') || url.includes('/login') || url.includes('/sign') || body.includes('Sign in') || body.includes('Log in') || body.includes('登录') || body.includes('登 录') || !!document.querySelector('input[type="password"]'),
+      needsLogin: url.includes('/auth') || url.includes('/login') || url.includes('/sign') || body.includes('Sign in') || body.includes('Log in') || body.includes('\u767b\u5f55') || body.includes('\u767b \u5f55') || !!document.querySelector('input[type="password"]'),
       url: url,
       hasChatInput: !!document.querySelector('#chat-input, textarea[placeholder], textarea, [contenteditable="true"]'),
       bodySnippet: body.slice(0, 300),
@@ -624,7 +624,7 @@ const EXPR = {
     const sels = ['[class*="model-name"]','[class*="modelName"]','[class*="model-name-display"]','[class*="model-select"]','[class*="modelSelect"]','[class*="model"] button','button[class*="model"]'];
     for (const s of sels) { const el = document.querySelector(s); if (el) { const t = (el.innerText || el.textContent || '').trim(); if (t) { const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return { text: t.slice(0, 60), tag: el.tagName.toLowerCase() }; } } }
     const all = Array.from(document.querySelectorAll('button, [role="button"]'));
-    for (const el of all) { const t = (el.innerText || el.textContent || '').trim(); if (t && /deepseek|r1|v3|ocr|模型/i.test(t)) { const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return { text: t.slice(0, 60), tag: el.tagName.toLowerCase() }; } }
+    for (const el of all) { const t = (el.innerText || el.textContent || '').trim(); if (t && /deepseek|r1|v3|ocr|\u6a21\u578b/i.test(t)) { const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return { text: t.slice(0, 60), tag: el.tagName.toLowerCase() }; } }
     return { text: '', tag: '' };
   })()`,
 
@@ -645,7 +645,7 @@ async function waitForChatInput(pageId, timeoutMs) {
   for (;;) {
     let st = null;
     try { st = await evalJs(pageId, EXPR.loginState); } catch (e) { /* page mid-nav */ }
-    if (st && st.needsLogin) throw new Error('login required: run dsweb_login (or the dashboard 登录 button) to log into chat.deepseek.com. url=' + st.url);
+    if (st && st.needsLogin) throw new Error('login required: run dsweb_login (or the dashboard \u767b\u5f55 button) to log into chat.deepseek.com. url=' + st.url);
     try {
       const inp = await evalJs(pageId, EXPR.findInput);
       if (inp && inp.found) return st;
@@ -665,22 +665,22 @@ async function applyConfig(pageId, opts) {
   try {
     /* 1) model badge: expert wants R1/deep-think; quick wants base model */
     if (opts.mode === 'expert') {
-      const r1 = await evalJs(pageId, EXPR.clickText(['DeepSeek-R1', '深度思考', 'DeepThink', 'R1']));
+      const r1 = await evalJs(pageId, EXPR.clickText(['DeepSeek-R1', '\u6df1\u5ea6\u601d\u8003', 'DeepThink', 'R1']));
       if (r1.clicked) report.toggles.push('model:expert(' + r1.matched + ')');
       else report.warnings.push('expert mode: R1/deep-think control not found');
     } else {
-      const r = await evalJs(pageId, EXPR.clickText(['DeepSeek', 'V3', '快速', '通用']));
+      const r = await evalJs(pageId, EXPR.clickText(['DeepSeek', 'V3', '\u5feb\u901f', '\u901a\u7528']));
       if (r.clicked) report.toggles.push('model:quick(' + r.matched + ')');
     }
     await sleep(600);
     /* 2) deep-think pill (often a toggle next to the composer) */
-    const thinkLabels = ['深度思考', 'DeepThink', 'Deep Think', '深度推理'];
+    const thinkLabels = ['\u6df1\u5ea6\u601d\u8003', 'DeepThink', 'Deep Think', '\u6df1\u5ea6\u63a8\u7406'];
     const t = await evalJs(pageId, EXPR.clickText(thinkLabels));
     if (t.clicked) report.toggles.push('think:toggled(' + t.matched + ')');
     await sleep(300);
     /* 3) web search pill */
     if (wantSearch) {
-      const s = await evalJs(pageId, EXPR.clickText(['联网搜索', '联网', 'Search', '搜索']));
+      const s = await evalJs(pageId, EXPR.clickText(['\u8054\u7f51\u641c\u7d22', '\u8054\u7f51', 'Search', '\u641c\u7d22']));
       if (s.clicked) report.toggles.push('search:on(' + s.matched + ')');
       else report.warnings.push('web search toggle not found');
     }
@@ -699,7 +699,7 @@ async function uploadImage(pageId, absPath) {
   /* open the attachment picker if a hidden file input is not present yet */
   const has = await evalJs(pageId, EXPR.setFileInput('input[type="file"]'));
   if (!has) {
-    const r = await evalJs(pageId, EXPR.clickText(['上传', '附件', 'Attach', 'attach', '＋', '+', '添加']));
+    const r = await evalJs(pageId, EXPR.clickText(['\u4e0a\u4f20', '\u9644\u4ef6', 'Attach', 'attach', '＋', '+', '\u6dfb\u52a0']));
     await sleep(600);
   }
   const doc = await cdp.call('DOM.getDocument', { depth: -1 }, p.sessionId);
@@ -715,8 +715,8 @@ async function sendMessage(pageId, text, opts) {
   if (!p) throw new Error('page gone');
   const inp = await evalJs(pageId, EXPR.findInput);
   if (!inp || !inp.found) throw new Error('chat input not found (logged in?)');
-  /* focus + 清空 + 输入（参考 deepseek-browser-agent：execCommand + 手动 InputEvent 触发 React，
-   * 否则发送按钮保持 disabled 导致无法发送） */
+ /* focus + + （ deepseek-browser-agent：execCommand + InputEvent React，
+ * disabled ） */
   if (inp.editable) {
     await evalJs(pageId, `(() => {
       const el = document.querySelector('[contenteditable="true"]');
@@ -743,10 +743,10 @@ async function sendMessage(pageId, text, opts) {
     })()`);
   }
   await sleep(350);
-  /* 点击发送按钮（输入后等 React 更新按钮状态） */
+ /* （ React ） */
   const clicked = await evalJs(pageId, EXPR.clickSend);
   if (!clicked) {
-    /* 完整 Enter 序列（keyDown + char + keyUp，对照 Playwright keyboard.press） */
+ /* Enter （keyDown + char + keyUp， Playwright keyboard.press） */
     const enterKeys = [
       { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 },
       { type: 'char', text: '\r', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 },
@@ -813,18 +813,18 @@ function cleanText(text) {
 /* limit signal detection from the page body */
 const LIMIT_PATTERNS = {
   length: [
-    /对话.{0,8}(过长|超|限制|已满|已满员|无法继续)/i,
-    /(上下文|内容).{0,8}(过长|超出|超限|限制)/i,
+    /\u5bf9\u8bdd.{0,8}(\u8fc7\u957f|\u8d85|\u9650\u5236|\u5df2\u6ee1|\u5df2\u6ee1\u5458|\u65e0\u6cd5\u7ee7\u7eed)/i,
+    /(\u4e0a\u4e0b\u6587|\u5185\u5bb9).{0,8}(\u8fc7\u957f|\u8d85\u51fa|\u8d85\u9650|\u9650\u5236)/i,
     /too (long|large|many)|context (length|limit)|exceeds? (the )?(limit|maximum)|limit reached/i,
   ],
   quota: [
-    /(今日|当天|当前).{0,10}(对话|提问|消息|次数).{0,10}(用完|耗尽|达到上限|已达上限|已用完|受限)/i,
-    /次数.{0,10}(用完|耗尽|上限|受限|限制)/i,
-    /(发送|请求|操作).{0,6}(太频繁|过于频繁|请稍后|稍后再试)/i,
+    /(\u4eca\u65e5|\u5f53\u5929|\u5f53\u524d).{0,10}(\u5bf9\u8bdd|\u63d0\u95ee|\u6d88\u606f|\u6b21\u6570).{0,10}(\u7528\u5b8c|\u8017\u5c3d|\u8fbe\u5230\u4e0a\u9650|\u5df2\u8fbe\u4e0a\u9650|\u5df2\u7528\u5b8c|\u53d7\u9650)/i,
+    /\u6b21\u6570.{0,10}(\u7528\u5b8c|\u8017\u5c3d|\u4e0a\u9650|\u53d7\u9650|\u9650\u5236)/i,
+    /(\u53d1\u9001|\u8bf7\u6c42|\u64cd\u4f5c).{0,6}(\u592a\u9891\u7e41|\u8fc7\u4e8e\u9891\u7e41|\u8bf7\u7a0d\u540e|\u7a0d\u540e\u518d\u8bd5)/i,
     /rate limit|too many requests|quota|limit reached|try again later|please slow down/i,
   ],
   captcha: [
-    /验证码|人机验证|安全验证|captcha|cloudflare|challenge/i,
+    /\u9a8c\u8bc1\u7801|\u4eba\u673a\u9a8c\u8bc1|\u5b89\u5168\u9a8c\u8bc1|captcha|cloudflare|challenge/i,
   ],
 };
 
@@ -1881,8 +1881,8 @@ handlers.stop = async (params) => {
 handlers.login = async (params) => {
   const profileName = (params && params.profile) || 'default';
   const timeoutMs = (params && params.timeoutMs) || 300000;
-  /* 单页常驻：登录与发消息用同一页面（对照 deepseek-browser-agent 的 _ensureLoggedIn：
-   * 打开页面 → 检测未登录 → 用户在同一窗口手动登录 → 自动轮询直到登录成功）。 */
+ /* ：（ deepseek-browser-agent _ensureLoggedIn：
+ * → → → ）。 */
   const pageId = await ensurePage({ name: profileName, headless: false });
   try { await navigate(pageId, DS_URL); } catch (e) { log('login navigate failed', e.message); }
   const start = Date.now();
@@ -1916,22 +1916,22 @@ handlers.inspect = async (params) => {
 const streamSeqs = { n: 0 };
 const streamStates = new Map(); // streamId -> { pageId, stopped }
 
-/* 单页常驻（对照 deepseek-browser-agent）：主 agent 用 thePage（连续对话、网页版历史保持）。
- * 子 agent 并发：当有请求正在处理时，新请求用独立页面（多窗口并行，会话隔离）。 */
+/* （ deepseek-browser-agent）： agent thePage（、）。
+ * agent ：，（，）。 */
 let thePage = null;
-const subPages = []; // 子 agent 独立页面池（用完归还复用）
+const subPages = []; // \u5b50 agent \u72ec\u7acb\u9875\u9762\u6c60（\u7528\u5b8c\u5f52\u8fd8\u590d\u7528）
 let streamActive = 0;
 
 async function ensurePage(profile) {
   if (thePage && pageInfo(thePage)) {
-    /* 复用：确保页面就绪（可能被导航/加载中） */
+ /* ：（/） */
     try { await waitReady(thePage, 15000); } catch (e) { /* ignore */ }
     return thePage;
   }
   await ensureBrowser(profile || { name: 'default', headless: false });
   thePage = await newPage();
   try { await navigate(thePage, DS_URL); } catch (e) { log('ensurePage navigate warn', e.message); }
-  /* 等待页面完全加载（chat 界面或登录页），避免首次请求误判未登录 */
+ /* （chat ）， */
   await sleep(3000);
   try { await waitReady(thePage, 30000); } catch (e) { /* ignore */ }
   await sleep(1500);
@@ -1939,17 +1939,17 @@ async function ensurePage(profile) {
   return thePage;
 }
 
-/* 在指定页面回放校准点击（打开模型面板 → 点击目标模型选项）。
- * 必须在 newChat（新会话）之后调用——DeepSeek 模型选择是会话级的，新会话会重置为默认。 */
-/* 模型联动：校准数据回放（14:44 确认正常的版本）。
- * 打开模型面板 → 回放用户录制的点击序列。不依赖"直接点击"（UI 变化时不可靠）。 */
+/* （ → ）。
+ * newChat（）——DeepSeek ，。 */
+/* ：（14:44 ）。
+ * → 。""（UI ）。 */
 async function applyCalibration(pageId, key) {
   if (!key) return 0;
   let store = {};
   try { store = JSON.parse(fs.readFileSync(CALIB_FILE(), 'utf8')); } catch (e) { return 0; }
   const clicks = store[key];
   if (!clicks || !clicks.length) return 0;
-  /* 校准数据就是用户录的完整操作（如点击"专家模式"），直接回放，不额外打开面板 */
+ /* （""），， */
   await sleep(400);
   let applied = 0;
   for (const step of clicks) {
@@ -1983,17 +1983,17 @@ async function applyCalibration(pageId, key) {
   return applied;
 }
 
-/* 从网页版回复中解析 tool_call（提示工程输出的 JSON）。
- * DeepSeek 网页版没有原生 function calling——它只输出参数 JSON（无 name 字段），
- * 所以除了识别带 name/function 的格式，还要按工具 schema（parameters.properties 的 key）
- * 推断工具名。 */
+/* tool_call（ JSON）。
+ * DeepSeek function calling—— JSON（ name ），
+ * name/function ， schema（parameters.properties key）
+ * 。 */
 function parseToolCalls(text, tools) {
   const calls = [];
   const t = String(text || '');
   if (!t) return calls;
-  /* 宽容 JSON 解析（参考 deepseek-browser-agent parser.js）：
-   * 1) 网页版渲染 markdown 把 \\ 显示为 \（Windows 路径 \U \h 非法转义）→ 修复单反斜杠
-   * 2) attemptJsonFix：修尾逗号 + 补未加引号的 key */
+ /* JSON （ deepseek-browser-agent parser.js）：
+ * 1) markdown \\ \（Windows \U \h ）→
+ * 2) attemptJsonFix： + key */
   function jsonParseTolerant(s) {
     try { return JSON.parse(s); } catch (e) {
       const fixed1 = String(s).replace(/\\(?![\\"/bfnrtu])/g, '\\\\');
@@ -2003,13 +2003,13 @@ function parseToolCalls(text, tools) {
       }
     }
   }
-  /* 参数别名：模型可能用 path/file/text/cmd 而非 schema 参数名（file_path/content/command） */
+ /* ： path/file/text/cmd schema （file_path/content/command） */
   const PARAM_ALIAS = {
     path: 'file_path', file: 'file_path', filepath: 'file_path', filename: 'file_path',
     cmd: 'command', code: 'command', script: 'command',
     text: 'content', data: 'content', body: 'content',
   };
-  /* 按参数 schema 推断工具名：{"file_path": "...", "content": "..."} → write_file */
+ /* schema ：{"file_path": "...", "content": "..."} → write_file */
   function matchToolByParams(j) {
     if (!tools || !Array.isArray(tools) || !j || typeof j !== 'object') return null;
     const keys = Object.keys(j).filter((k) => k !== 'name' && k !== 'arguments' && k !== 'function' && k !== 'tool');
@@ -2024,30 +2024,30 @@ function parseToolCalls(text, tools) {
       let score = 0;
       let hit = 0;
       for (const k of keys) {
-        if (propKeys.includes(k)) { score += 2; hit++; }                    /* 原样命中 */
-        else if (propKeys.includes(PARAM_ALIAS[k] || '')) { score += 2; hit++; }  /* 别名命中 */
-        else score -= 1.5; /* 未知 key 惩罚，防误判 */
+        if (propKeys.includes(k)) { score += 2; hit++; }                    /* \u539f\u6837\u547d\u4e2d */
+        else if (propKeys.includes(PARAM_ALIAS[k] || '')) { score += 2; hit++; }  /* \u522b\u540d\u547d\u4e2d */
+        else score -= 1.5; /* \u672a\u77e5 key \u60e9\u7f5a，\u9632\u8bef\u5224 */
       }
-      /* 命中率加成：参数更"专一"的工具优先（file_path 单参数 → read_image/read
-       * 而非 edit/write——edit 需 old_string+new_string，write 需 content） */
+ /* ：""（file_path → read_image/read
+ * edit/write——edit old_string+new_string，write content） */
       score += (hit / propKeys.length) * 2;
       if (hit > 0 && score > bestScore) { bestScore = score; best = fn.name; }
     }
-    /* 至少 1 个参数命中才算工具调用（避免把闲聊里的 JSON 误判为工具） */
+ /* 1 （ JSON ） */
     return bestScore >= 2 ? best : null;
   }
   const pushCall = (raw) => {
-    /* 展开 tool_call 嵌套包装：{"tool_call": {"name": ..., "arguments": {...}}} */
+ /* tool_call ：{"tool_call": {"name": ..., "arguments": {...}}} */
     let j = raw;
     if (j && j.tool_call && typeof j.tool_call === 'object') j = j.tool_call;
     if (!j || typeof j !== 'object') return calls.length > 0;
-    /* name/args 容器宽容（参考实现）：name||tool||function、args||arguments||parameters||input */
+ /* name/args （）：name||tool||function、args||arguments||parameters||input */
     const name = String(j.name || j.tool || (j.function && j.function.name) || '');
     const rawArgs = j.arguments !== undefined ? j.arguments
       : (j.args !== undefined ? j.args
         : (j.parameters !== undefined ? j.parameters
           : (j.input !== undefined ? j.input : undefined)));
-    /* 参数对象：容器可能是字符串（JSON）或对象；纯参数形态（无 name/容器）用 j 本身 */
+ /* ：（JSON）；（ name/） j */
     let argsObj = null;
     if (typeof rawArgs === 'string') {
       try { argsObj = jsonParseTolerant(rawArgs); } catch (e) { argsObj = null; }
@@ -2056,11 +2056,11 @@ function parseToolCalls(text, tools) {
     } else if (!name) {
       argsObj = j;
     }
-    /* 工具名优先级：
-     * 1) 模型给的 name 在工具列表里 → 直接用（可信）
-     * 2) 否则用 schema 参数匹配推断（模型可能编造 name，如 write vs write_file；
-     *    或纯参数形态无 name）
-     * 3) 兜底：模型给的 name */
+ /* ：
+ * 1) name → （）
+ * 2) schema （ name， write vs write_file；
+ * name）
+ * 3) ： name */
     const nameKnown = name && Array.isArray(tools) && tools.some((t) => {
       const fn = t.function || t;
       return fn && fn.name === name;
@@ -2077,9 +2077,9 @@ function parseToolCalls(text, tools) {
   const patterns = [
     { re: /tool_call\s*\n?\s*(\{[\s\S]*\})/gi, g: 1 },
     { re: /```(?:tool_call|json)\s*\n([\s\S]*?)```/gi, g: 1 },
-    /* 无语言标注代码块（模型可能只输出 ``` 不写 json） */
+ /* （ ``` json） */
     { re: /```\s*\n([\s\S]*?)```/gi, g: 1 },
-    /* 贪婪匹配到最后一个 }：arguments 是嵌套对象时非贪婪会在内层 } 截断 */
+ /* }：arguments } */
     { re: /<tool_call>\s*(\{[\s\S]*\})(?:\s*<\/tool_call>|\s*$)/gi, g: 1 },
   ];
   outer:
@@ -2095,8 +2095,8 @@ function parseToolCalls(text, tools) {
     }
   }
   if (!calls.length) {
-    /* scavenger: 平衡括号提取所有完整 JSON 对象（正确处理嵌套——正则非贪婪会在内层 } 截断），
-     * 从后往前扫描——有 name 的直接用，只有参数的按 schema 推断工具名 */
+ /* scavenger: JSON （—— } ），
+ * —— name ， schema */
     const objs = extractBalancedObjects(t);
     for (let i = objs.length - 1; i >= 0; i--) {
       try {
@@ -2108,7 +2108,7 @@ function parseToolCalls(text, tools) {
     }
   }
   if (!calls.length) {
-    /* 兜底：Python 风格函数调用（参考实现 Strategy 6）：```write_file(path="a.txt", content="hi")``` */
+ /* ：Python （ Strategy 6）：```write_file(path="a.txt", content="hi")``` */
     const funcMatch = t.match(/```\w*\s*([\w_]+)\(([^)]*)\)\s*```/);
     if (funcMatch) {
       const fname = funcMatch[1];
@@ -2129,7 +2129,7 @@ function parseToolCalls(text, tools) {
   return calls;
 }
 
-/* 提取文本中所有平衡的 JSON 对象（{...}），正确处理字符串内的 { } 与转义 */
+/* JSON （{...}）， { } */
 function extractBalancedObjects(t) {
   const out = [];
   const s = String(t || '');
@@ -2155,8 +2155,8 @@ function extractBalancedObjects(t) {
   return out;
 }
 
-/* 检测文本"看起来像工具调用但没被解析"（参考 deepseek-browser-agent agent.js 安全网）：
- * 文本含 tool_call 标记 / "name"/"tool" 键 / 代码块函数调用 / 已知工具名 → 应触发解析重试 */
+/* ""（ deepseek-browser-agent agent.js ）：
+ * tool_call / "name"/"tool" / / → */
 function looksLikeToolCall(text) {
   const t = String(text || '').slice(0, 1500);
   if (/tool_call|<tool_call>/i.test(t)) return true;
@@ -2171,7 +2171,7 @@ handlers.streamAsk = async (params) => {
   if (!question || !String(question).trim()) throw new Error('question required');
   const profile = { name: (params && params.profile) || 'default', headless: params && params.headless !== undefined ? !!params.headless : false };
   const streamId = 's' + (++streamSeqs.n);
-  /* 页面分配：无并发请求 → thePage（主 agent 连续对话）；有并发 → 独立页面（子 agent 并行） */
+ /* ： → thePage（ agent ）； → （ agent ） */
   streamActive++;
   const isConcurrent = streamActive > 1;
   let pageId = null;
@@ -2180,7 +2180,7 @@ handlers.streamAsk = async (params) => {
       pageId = await ensurePage(profile);
     } else {
       pageId = subPages.pop() || await newPage();
-      try { await ensureLoggedIn(pageId); } catch (e) { /* 子页面登录态与主共享 */ }
+      try { await ensureLoggedIn(pageId); } catch (e) { /* \u5b50\u9875\u9762\u767b\u5f55\u6001\u4e0e\u4e3b\u5171\u4eab */ }
     }
   } catch (e) {
     streamActive--;
@@ -2192,26 +2192,26 @@ handlers.streamAsk = async (params) => {
   (async () => {
     try {
       let login = await ensureLoggedIn(pageId);
-      /* 页面可能还在加载（重建后）→ 等待重试，避免误判未登录 */
+ /* （）→ ， */
       for (let i = 0; i < 3 && (login.needsLogin || !login.hasChatInput); i++) {
         await sleep(2000);
         login = await ensureLoggedIn(pageId);
       }
       if (login.needsLogin || !login.hasChatInput) {
-        emitEvent('stream-end', { streamId, ok: false, error: 'login required: 页面已关闭或未登录。请打开 http://127.0.0.1:5688/login 重新登录（建议勾选保持登录），登录后页面会保持常驻。' });
+        emitEvent('stream-end', { streamId, ok: false, error: 'login required: \u9875\u9762\u5df2\u5173\u95ed\u6216\u672a\u767b\u5f55。\u8bf7\u6253\u5f00 http://127.0.0.1:5688/login \u91cd\u65b0\u767b\u5f55（\u5efa\u8bae\u52fe\u9009\u4fdd\u6301\u767b\u5f55），\u767b\u5f55\u540e\u9875\u9762\u4f1a\u4fdd\u6301\u5e38\u9a7b。' });
         return;
       }
-      /* 模型切换由校准回放（applyCalibration）负责——不调用 applyConfig
-       * （它会对 expert 模式点击两次"深度思考"，与校准冲突产生多余操作） */
-      /* 组装问题：工具提示词（让网页版知道可用工具）+ 用户消息 */
+ /* （applyCalibration）—— applyConfig
+ * （ expert ""，） */
+ /* ：（）+ */
       let payload = String(question);
       const toolsText = params && params.toolsText;
       if (toolsText && String(toolsText).trim()) payload = String(toolsText).trim() + '\n\n' + payload;
-      /* 会话管理（绕限）：
-       * reset=true  → 强制新会话（清历史）后应用校准
-       * reset='auto' → 连续对话（网页版历史保持）；网页版会话超限（消息数 > 25）时
-       *                 自动迁移：提取当前会话摘要 → newChat → 注入摘要 → 继续
-       * reset 其他/无 → 连续（不 newChat，网页版记住历史） */
+ /* （）：
+ * reset=true → （）
+ * reset='auto' → （）；（ > 25）
+ * ： → newChat → →
+ * reset / → （ newChat，） */
       let migrated = false;
       if (params && params.reset === true) {
         await newChat(pageId);
@@ -2219,10 +2219,10 @@ handlers.streamAsk = async (params) => {
       } else if (params && params.reset === 'auto') {
         let count = 0;
         try { count = await evalJs(pageId, EXPR.messageCount); } catch (e) { /* ignore */ }
-        /* 对话长度限制（可配置 maxTurnsPerChat，默认 50）——超限迁移+摘要 */
+ /* （ maxTurnsPerChat， 50）——+ */
         const limit = (params && params.maxTurnsPerChat) || 50;
         if (count > limit) {
-          /* 超限迁移：提取网页版会话历史 → 压缩摘要 → 新会话注入 */
+ /* ： → → */
           let digest = '';
           try {
             const texts = await evalJs(pageId, `(() => {
@@ -2238,11 +2238,11 @@ handlers.streamAsk = async (params) => {
           } catch (e) { /* ignore */ }
           await newChat(pageId);
           migrated = true;
-          if (digest) payload = '【之前的对话摘要，请基于此继续】\n' + digest + '\n\n' + payload;
+          if (digest) payload = '【\u4e4b\u524d\u7684\u5bf9\u8bdd\u6458\u8981，\u8bf7\u57fa\u4e8e\u6b64\u7ee7\u7eed】\n' + digest + '\n\n' + payload;
         }
       }
-      /* 模型联动：每次请求都应用校准（连续对话中也要切到目标模型）。
-       * 幂等：若已是目标模型，点击无变化。迁移（新会话）后需等待页面就绪。 */
+ /* ：（）。
+ * ：，。（）。 */
       if (params && params.calibKey) {
         if (migrated) {
           try { await waitReady(pageId, 15000); } catch (e) { /* ignore */ }
@@ -2252,22 +2252,22 @@ handlers.streamAsk = async (params) => {
       }
       await sendMessage(pageId, payload, {});
       const timeoutMs = (params && params.timeoutMs) || 240000;
-      /* 参考 deepseek-browser-agent agent.js 的容错循环：
-       * 解析失败/像工具调用但没解析 → 发纠正消息重试（最多 2 次），而非直接把文本返回 */
-      const RETRY_PROMPT = '你的上一条回复看起来包含工具调用，但格式无法解析。请重新输出：整个回复必须 ONLY 一个 ```tool_call 代码块（含 "name" 和 "args" 两个键），前后不要有任何文字、解释或标点。';
+ /* deepseek-browser-agent agent.js ：
+ * / → （ 2 ）， */
+      const RETRY_PROMPT = '\u4f60\u7684\u4e0a\u4e00\u6761\u56de\u590d\u770b\u8d77\u6765\u5305\u542b\u5de5\u5177\u8c03\u7528，\u4f46\u683c\u5f0f\u65e0\u6cd5\u89e3\u6790。\u8bf7\u91cd\u65b0\u8f93\u51fa：\u6574\u4e2a\u56de\u590d\u5fc5\u987b ONLY \u4e00\u4e2a ```tool_call \u4ee3\u7801\u5757（\u542b "name" \u548c "args" \u4e24\u4e2a\u952e），\u524d\u540e\u4e0d\u8981\u6709\u4efb\u4f55\u6587\u5b57、\u89e3\u91ca\u6216\u6807\u70b9。';
       let finalText = '';
       let toolCalls = [];
       for (let attempt = 0; attempt < 3; attempt++) {
         if (attempt > 0) {
-          log('streamAsk 安全网: 像工具调用但解析失败，发纠正消息重试 ' + attempt + '/2');
+          log('streamAsk \u5b89\u5168\u7f51: \u50cf\u5de5\u5177\u8c03\u7528\u4f46\u89e3\u6790\u5931\u8d25，\u53d1\u7ea0\u6b63\u6d88\u606f\u91cd\u8bd5 ' + attempt + '/2');
           await sendMessage(pageId, RETRY_PROMPT, {});
         }
         const start = Date.now();
-        /* 发送前旧文本（用于检测新回复出现） */
+ /* （） */
         const beforeText = await evalJs(pageId, EXPR.extractLast).catch(() => '');
         let lastText = beforeText || '';
         let lastChange = Date.now();
-        let genSeen = false; /* 是否见过生成中（文本相同的新回复靠 generating 完成判定） */
+        let genSeen = false; /* \u662f\u5426\u89c1\u8fc7\u751f\u6210\u4e2d（\u6587\u672c\u76f8\u540c\u7684\u65b0\u56de\u590d\u9760 generating \u5b8c\u6210\u5224\u5b9a） */
         while (Date.now() - start < timeoutMs) {
           if (st.stopped) throw new Error('stopped');
           let text = '';
@@ -2279,23 +2279,23 @@ handlers.streamAsk = async (params) => {
             lastText = text;
             lastChange = Date.now();
           }
-          /* 完成：非生成中 + 文本已出现 + （文本变化过或生成开始过）+ 稳定 800ms；
-           * 5 秒未变兜底防卡 */
+ /* ： + + （）+ 800ms；
+ * 5 */
           if (lastText.length > 10 && !gen && (lastChange !== start || genSeen) && Date.now() - lastChange >= 800) break;
           if (Date.now() - lastChange >= 5000) break;
           await sleep(350);
         }
         finalText = cleanText(lastText);
         toolCalls = parseToolCalls(finalText, params.tools);
-        /* 解析成功 或 文本不像工具调用（正常回答）→ 停止重试 */
+ /* （）→ */
         if (toolCalls.length || !looksLikeToolCall(finalText)) break;
       }
-      /* 诊断日志：工具调用解析失败时打印实际输出与工具列表，方便定位 */
+ /* ：， */
       if (toolCalls.length) {
         log('streamAsk toolCalls: ' + JSON.stringify(toolCalls).slice(0, 400));
       } else {
         const names = (params.tools || []).map((t) => ((t.function || t).name || '?')).join(',');
-        log('streamAsk NO-toolCalls | 输出[:1500]: ' + String(finalText).slice(0, 1500).replace(/\n/g, '\\n') + ' | tools: ' + names.slice(0, 400));
+        log('streamAsk NO-toolCalls | \u8f93\u51fa[:1500]: ' + String(finalText).slice(0, 1500).replace(/\n/g, '\\n') + ' | tools: ' + names.slice(0, 400));
       }
       if (toolCalls.length) emitEvent('stream-end', { streamId, ok: true, result: finalText, toolCalls });
       else emitEvent('stream-end', { streamId, ok: true, result: finalText });
@@ -2304,7 +2304,7 @@ handlers.streamAsk = async (params) => {
     } finally {
       streamStates.delete(streamId);
       streamActive--;
-      /* 子 agent 独立页面归还池（不关闭，复用）；主 agent 页面常驻 */
+ /* agent （，）； agent */
       if (isConcurrent && pageId && pageInfo(pageId)) {
         try { await newChat(pageId); } catch (e) { /* ignore */ }
         subPages.push(pageId);
@@ -2364,14 +2364,14 @@ handlers.calibrateRecord = async (params) => {
     }
     return window.__calibRec.length;
   })()`);
-  /* 非阻塞：立即返回，录制在后台继续，用户操作完成后调 calibrateCollect */
-  return { ok: true, pageId, message: 'recording started — 请在窗口内手动切换模型，完成后调用 calibrateCollect' };
+ /* ：，， calibrateCollect */
+  return { ok: true, pageId, message: 'recording started — \u8bf7\u5728\u7a97\u53e3\u5185\u624b\u52a8\u5207\u6362\u6a21\u578b，\u5b8c\u6210\u540e\u8c03\u7528 calibrateCollect' };
 };
 
 handlers.calibrateCollect = async (params) => {
   const pageId = params && params.pageId;
   if (!pageId || !pageInfo(pageId)) {
-    return { ok: false, message: '校准窗口已关闭（可能是浏览器重建或窗口被手动关闭）。请重新点"开始校准"。', code: 'page-gone' };
+    return { ok: false, message: '\u6821\u51c6\u7a97\u53e3\u5df2\u5173\u95ed（\u53ef\u80fd\u662f\u6d4f\u89c8\u5668\u91cd\u5efa\u6216\u7a97\u53e3\u88ab\u624b\u52a8\u5173\u95ed）。\u8bf7\u91cd\u65b0\u70b9"\u5f00\u59cb\u6821\u51c6"。', code: 'page-gone' };
   }
   const rec = await evalJs(pageId, `(() => window.__calibRec || [])()`).catch(() => []);
   return { ok: true, clicks: rec };
@@ -2400,16 +2400,16 @@ handlers.calibrateApply = async (params) => {
   try { store = JSON.parse(fs.readFileSync(CALIB_FILE(), 'utf8')); } catch (e) { /* none */ }
   const clicks = store[key];
   if (!clicks || !clicks.length) return { ok: false, message: 'no calibration for ' + key };
-  /* 用实际使用页面（thePage）回放——模型切换必须作用在真实页面上才生效 */
+ /* （thePage）—— */
   const pageId = await ensurePage({ name: 'default', headless: false });
   const login = await ensureLoggedIn(pageId);
   if (login.needsLogin || !login.hasChatInput) return { ok: false, message: 'login required' };
-  /* 打开模型选择器（点当前模型按钮），确保面板可见 */
+ /* （）， */
   try {
     await evalJs(pageId, `(() => {
       const btn = Array.from(document.querySelectorAll('button, [role="button"]')).find((e) => {
         const t = (e.textContent || '').trim().replace(/\\s+/g, ' ');
-        return t.length > 0 && t.length < 30 && /快速|专家|识图|deepseek|r1|v3|模型/i.test(t);
+        return t.length > 0 && t.length < 30 && /\u5feb\u901f|\u4e13\u5bb6|\u8bc6\u56fe|deepseek|r1|v3|\u6a21\u578b/i.test(t);
       });
       if (btn) btn.click();
       return !!btn;
@@ -2445,7 +2445,7 @@ handlers.calibrateApply = async (params) => {
     if (found) applied++;
     await sleep(700);
   }
-  /* 验证回放后模型状态 + 新会话是否保持（诊断模型选择是会话级还是账号级） */
+ /* + （） */
   let badge1 = null;
   try { badge1 = await evalJs(pageId, EXPR.modelBadge); } catch (e) { /* ignore */ }
   let afterNewChat = null;
