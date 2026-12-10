@@ -2,7 +2,7 @@
 
 **Version : 1.0.2**
 
-Adaptateur DSH en français pour utiliser DeepSeek Web comme fournisseur via une passerelle locale compatible OpenAI.
+Adaptateur DSH pour utiliser DeepSeek Web comme fournisseur via une passerelle locale compatible OpenAI.
 
 ## Installation
 
