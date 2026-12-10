@@ -48,7 +48,7 @@ node tests/test-parser-all.js
 
 ## Limites et sécurité
 
-La passerelle locale ne doit pas être exposée sur un réseau public. Les instructions de prompt ne remplacent pas des contrôles techniques de permission. Les appels d'outils reposent sur l'analyse d'un format textuel et peuvent échouer. Cette version ne fournit pas de fournisseur Qwen automatisé.
+La passerelle locale ne doit pas être exposée sur un réseau public. Les instructions de prompt ne remplacent pas des contrôles techniques de permission. Les appels d'outils reposent sur l'analyse d'un format textuel et peuvent échouer.
 
 ## Licence
 
